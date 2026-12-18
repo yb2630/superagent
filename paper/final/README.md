@@ -46,7 +46,9 @@ The v2-detector LoRA and neural value run is
 [`notebooks/07_v2_lora_neural_value_a100.ipynb`](../../notebooks/07_v2_lora_neural_value_a100.ipynb):
 v2 LoRA reaches 0.787 (0.644 varying) against 0.819 (0.699) for the frozen linear head; the
 neural value regressor reaches 0.613 pairwise (73/119) against 0.647 (77/119) for the 12-d PCA
-logistic (top-1 80.7% for both). Outputs are under `results/analysis/v2-lora-value/`.
+logistic (top-1 80.7% for both). Outputs are under `results/analysis/v2-lora-value/`. The exact uploaded archives (both result
+ZIPs, the A100 notebook ZIP and the E5 notebook) are retained under
+`results/analysis/a100-results/` with `SHA256SUMS.txt`.
 
 Repository artifacts behind the report are committed under `results/` (including
 `results/analysis/arch-study/`, `results/analysis/value-study/`, `results/analysis/critic-h5/`,

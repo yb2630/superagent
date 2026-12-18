@@ -23,6 +23,10 @@ page 3. The extended measured report is [`paper/main.pdf`](paper/main.pdf). The 
 milestone is preserved byte-identically under
 [`paper/milestone/submitted/`](paper/milestone/submitted/).
 
+The final 8-page COMS 4705 report is [`paper/final/main.pdf`](paper/final/main.pdf) (source:
+[`paper/final/main.tex`](paper/final/main.tex)); it is 11 pages with Team contributions and
+references. The E5 LoRA audit is [`notebooks/e5_lora_audit.ipynb`](notebooks/e5_lora_audit.ipynb).
+
 Headline result on 100 development tasks, three samples per condition: the
 full-specification ceiling B1 reaches 62.3% against 52.0% for the plain wish loop H0
 (+10.3 pp, 95% CI [+3.0, +17.7]). Detector-targeted clarification H3 reaches 53.7%

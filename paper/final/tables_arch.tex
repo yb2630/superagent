@@ -1,0 +1,26 @@
+% placeholder until v2 architecture study completes
+\begin{table}[!ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Method & macro-F1 & AUC ex. & AUC cons. & AUC err. & Brier & ECE \\
+    \midrule
+    Prior & 0.577 & 0.251 & 0.442 & 0.472 & 0.1344 & 0.0160 \\
+    TF-IDF & 0.648 & 0.871 & 0.947 & 0.695 & 0.0783 & 0.0202 \\
+    Qwen3-Emb-0.6B + linear & 0.654 & 0.628 & 0.953 & 0.739 & 0.0731 & 0.0215 \\
+    Qwen3-Emb-0.6B + MLP & 0.638 & 0.804 & 0.942 & 0.702 & 0.0785 & 0.0198 \\
+    EmbeddingGemma-2 + linear & 0.659 & 0.710 & 0.961 & 0.751 & 0.0709 & 0.0224 \\
+    EmbeddingGemma-2 + MLP & 0.658 & 0.844 & 0.946 & 0.758 & 0.0757 & 0.0241 \\
+    E5-base-v2 + linear & 0.649 & 0.769 & 0.958 & 0.735 & 0.0738 & 0.0240 \\
+    E5-base-v2 + LoRA & 0.678 & 0.222 & 0.946 & 0.756 & 0.0755 & 0.0216 \\
+\bottomrule
+  \end{tabular}
+  \caption{Three-label out-of-fold detection on the 500 smoothed R2b train wishes (examples,
+  constraints, error behaviour); same outer folds, inner-fold selection and Platt calibration.
+  The deployed v2 detector is the same Qwen3 linear architecture under the v2 parser, split
+  and smoothing (five-label macro-F1 0.819; 0.699 varying); source-only on v2: constraints
+  AUROC 0.994, error 0.730, examples 0.876. Brier and ECE are over the three labels.}
+  \label{tab:arch}
+\end{table}

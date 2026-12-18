@@ -1,0 +1,199 @@
+{
+  "mode": "full",
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "seed": 20261121,
+  "commit": "439297cd4e6b4b4249d0db08746198e533671989",
+  "baseline": {
+    "macro_f1": 0.8191621864625667,
+    "macro_f1_varying": 0.6986036441042778,
+    "per_label": {
+      "intent": {
+        "f1": 1.0,
+        "auroc": null,
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "positives": 500
+      },
+      "signature_types": {
+        "f1": 1.0,
+        "auroc": null,
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "positives": 500
+      },
+      "examples": {
+        "f1": 0.998998998998999,
+        "auroc": 0.18937875751503006,
+        "tp": 499,
+        "fp": 1,
+        "fn": 0,
+        "positives": 499
+      },
+      "constraints": {
+        "f1": 0.9429657794676806,
+        "auroc": 0.9814692894419912,
+        "tp": 248,
+        "fp": 13,
+        "fn": 17,
+        "positives": 265
+      },
+      "error_behaviour": {
+        "f1": 0.15384615384615385,
+        "auroc": 0.7902097902097902,
+        "tp": 6,
+        "fp": 1,
+        "fn": 65,
+        "positives": 71
+      }
+    },
+    "brier": 0.029752716224764005,
+    "ece": 0.00944581919999993
+  },
+  "detector_lora": {
+    "macro_f1": 0.7865185497997997,
+    "macro_f1_varying": 0.6441975829996663,
+    "per_label": {
+      "intent": {
+        "f1": 1.0,
+        "auroc": null,
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "positives": 500
+      },
+      "signature_types": {
+        "f1": 1.0,
+        "auroc": null,
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "positives": 500
+      },
+      "examples": {
+        "f1": 0.998998998998999,
+        "auroc": 0.20741482965931865,
+        "tp": 499,
+        "fp": 1,
+        "fn": 0,
+        "positives": 499
+      },
+      "constraints": {
+        "f1": 0.93359375,
+        "auroc": 0.9565475712565235,
+        "tp": 239,
+        "fp": 8,
+        "fn": 26,
+        "positives": 265
+      },
+      "error_behaviour": {
+        "f1": 0.0,
+        "auroc": 0.6947700187136807,
+        "tp": 0,
+        "fp": 0,
+        "fn": 71,
+        "positives": 71
+      }
+    },
+    "brier": 0.03815932115628242,
+    "ece": 0.029419692778782282
+  },
+  "detector_bootstrap": [
+    -0.09305884517938381,
+    -0.01949158582042988
+  ],
+  "value_baselines": {
+    "presence": {
+      "pairwise": 0.5294117647058824,
+      "pairs": [
+        63,
+        119
+      ],
+      "top1_sc": 75.0,
+      "mean_selected": 78.16666666666667,
+      "rho": 0.06751487351170972
+    },
+    "utility": {
+      "pairwise": 0.36134453781512604,
+      "pairs": [
+        43,
+        119
+      ],
+      "top1_sc": 78.66666666666667,
+      "mean_selected": 75.5,
+      "rho": -0.04644413389886517
+    },
+    "presence_x_utility": {
+      "pairwise": 0.5462184873949579,
+      "pairs": [
+        65,
+        119
+      ],
+      "top1_sc": 79.33333333333333,
+      "mean_selected": 77.99999999999999,
+      "rho": 0.07465616686420315
+    },
+    "category_prior": {
+      "pairwise": 0.5966386554621849,
+      "pairs": [
+        71,
+        119
+      ],
+      "top1_sc": 79.33333333333333,
+      "mean_selected": 78.5,
+      "rho": -0.03810010063217963
+    },
+    "ridge_embed": {
+      "pairwise": 0.6134453781512605,
+      "pairs": [
+        73,
+        119
+      ],
+      "top1_sc": 79.66666666666666,
+      "mean_selected": 77.72222222222223,
+      "rho": -0.12967827604939625
+    },
+    "logistic_embed": {
+      "pairwise": 0.6470588235294118,
+      "pairs": [
+        77,
+        119
+      ],
+      "top1_sc": 80.66666666666666,
+      "mean_selected": 78.33333333333334,
+      "rho": -0.15184645034561067
+    },
+    "ranker": {
+      "pairwise": 0.5966386554621849,
+      "pairs": [
+        71,
+        119
+      ],
+      "top1_sc": 79.66666666666666,
+      "mean_selected": 78.05555555555556,
+      "rho": 0.04656918081870781
+    },
+    "oracle": {
+      "pairwise": 1.0,
+      "pairs": [
+        119,
+        119
+      ],
+      "top1_sc": 85.33333333333333,
+      "mean_selected": 81.5,
+      "rho": 0.9999999999999998
+    }
+  },
+  "value_lora": {
+    "pairwise": 0.6134453781512605,
+    "pairs": [
+      73,
+      119
+    ],
+    "top1_sc": 80.66666666666666,
+    "mean_selected": 78.55555555555556,
+    "rho": -0.08513012337180367
+  }
+}

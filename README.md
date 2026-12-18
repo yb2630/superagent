@@ -26,6 +26,9 @@ milestone is preserved byte-identically under
 The final 8-page COMS 4705 report is [`paper/final/main.pdf`](paper/final/main.pdf) (source:
 [`paper/final/main.tex`](paper/final/main.tex)); it is 11 pages with Team contributions and
 references. The E5 LoRA audit is [`notebooks/e5_lora_audit.ipynb`](notebooks/e5_lora_audit.ipynb).
+The optional A100 run for the v2 detector and neural value-regressor experiment is
+[`notebooks/07_v2_lora_neural_value_a100.ipynb`](notebooks/07_v2_lora_neural_value_a100.ipynb);
+it does not change the report until the A100 results are appended.
 
 Headline result on 100 development tasks, three samples per condition: the
 full-specification ceiling B1 reaches 62.3% against 52.0% for the plain wish loop H0

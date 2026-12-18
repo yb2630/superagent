@@ -1,0 +1,27 @@
+{
+  "mode": "full",
+  "seed": 20261121,
+  "checkpoint": "intfloat/e5-base-v2",
+  "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+  "python": "3.13.18",
+  "environment": {
+    "peft": "0.22.0",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1"
+  },
+  "device": "NVIDIA A100-SXM4-80GB",
+  "pooling": "CLS",
+  "epochs": 2,
+  "batch": 16,
+  "max_tokens": 128,
+  "rank": 8,
+  "alpha": 16,
+  "adapter_dropout": 0.1,
+  "head_lr": 0.001,
+  "adapter_lr": 0.0003,
+  "adamw_weight_decay": 0.01,
+  "threshold": 0.5
+}

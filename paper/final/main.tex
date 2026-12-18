@@ -78,10 +78,11 @@ Neither targeted nor generic clarification recovers it, with or without a larger
 generator, and an audit traces the null to a narrow channel from deleted specification to
 stakeholder answers to code. Detecting missing requirements is not the same as predicting
 which questions help: predicted presence correlates only weakly with observed clarification
-gains (Spearman $\rho=0.07$). A three-label architecture study with MLP heads and LoRA
-adaptation reaches 0.678 macro-F1; learned value predictors reach 0.65 pairwise accuracy
-against 0.55 for presence$\times$utility, and a learned question policy reaches 81.3\% versus
-80.0\% for fixed selection on Gemini 3.7 Flash, although the difference is inconclusive.
+gains (Spearman $\rho=0.07$). MLP heads and LoRA adaptation do not improve a three-label
+detector (0.668 vs 0.669 in a matched E5 rerun; on v2, LoRA 0.787 vs frozen 0.819), and a
+neural value regressor does not beat a logistic model (0.613 vs 0.647 pairwise). A learned question
+policy reaches 81.3\% versus 80.0\% for fixed selection on Gemini 3.7 Flash, although the
+difference is inconclusive.
 \end{abstract}
 
 \section{Introduction}
@@ -114,7 +115,8 @@ narrow channel from deleted field to answer to code. The detector's ranking is m
 identity, and predicted presence is a weak proxy for the value of asking: signature/types is
 present on every task yet has negative value. We therefore train value predictors on observed
 single-category outcomes and a learned question policy; on Gemini 3.7 Flash it matches fixed
-selection (81.3\% against 80.0\%; inconclusive) but not generic questions (83.7\%). Raising capacity helps detection only modestly (E5+LoRA 0.678 against 0.654 for Qwen3). Our contributions are the testbed and preregistered held-out evaluation; an audit of why
+selection (81.3\% against 80.0\%; inconclusive) but not generic questions (83.7\%). Raising capacity does not reliably help: matched E5 runs give 0.668 without adapters and
+0.669 with them, and LoRA on the v2 detector falls to 0.787 against 0.819 for frozen features. Our contributions are the testbed and preregistered held-out evaluation; an audit of why
 clarification fails and a v1 artifact analysis; a detector architecture study (linear, MLP,
 LoRA), a value prediction, a learned policy and a Gemini 3.8 replication; and a learned
 H5 edit critic with a feasibility probe.
@@ -141,15 +143,21 @@ is studied in \citep{xiao2026reharness,xia2026rrsi,xu2026harness2,pan2026harness
 \section{Approach}
 \label{sec:approach}
 
+The idea in one line: take a fully specified programming task, delete parts of the
+specification to make a \emph{wish}, and measure what the deletion costs an agent that must
+still pass the original hidden tests. Two learning problems sit on top: can a model tell, from
+the wish alone, what was deleted, and which of those omissions is worth a question?
+
 \subsection{Tasks, levels and splits}
 \label{sec:data}
 
 We parse 1{,}682 source rows into 1{,}100 tasks (156 HumanEval+, 378 MBPP+, 566 BigCodeBench)
 with parser protocol v2 and stable split v2: 500 detector-train, 200 evolution (unused), 300
-held-out (43 HumanEval+, 103 MBPP+, 154 BigCodeBench) and a disjoint 100-task pilot (12
-HumanEval+, 34 MBPP+, 54 BigCodeBench). L0 has five specification fields; L1 drops examples
+held-out, and a disjoint 100-task pilot (12 HumanEval+, 34 MBPP+, 54 BigCodeBench). L0 has five specification fields; L1 drops examples
 and type detail, L2 drops constraints and error behaviour, and L3 keeps only the intent
 prose. Hidden suites are byte-identical across levels; detector labels are L0 field presence.
+Because levels are made by deleting fields, the corpus costs no annotation or model calls: a
+script regenerates every level in minutes.
 Constraints and error behaviour are concentrated in BigCodeBench: all 54 pilot constraints
 tasks and all 10 error-behaviour tasks are BigCodeBench, while examples and signature/types
 occur on all 100. We attribute by task subset and do not run the L2$_c$ single-field
@@ -160,29 +168,30 @@ is only partly deleted).
 \subsection{Harness, conditions and generators}
 \label{sec:harness}
 
-The agent is a ReAct (reason--act) loop \citep{yao2023react} with four tools: write \texttt{solution.py},
+The agent is a programmer at a terminal with one file and a test runner: it knows only the
+wish, the stub and the visible tests, so an omitted requirement can only be recovered by
+asking. It is a ReAct (reason--act) loop \citep{yao2023react} with four tools: write \texttt{solution.py},
 run the visible tests, read the last error, and (in H2 only) ask the stakeholder one question
 per call. It allows twelve turns and has no repository browsing or shell. The stakeholder is
 the same model at temperature 0; it sees only L0 and answers ``That is not specified.'' when a
 field is absent. Table~\ref{tab:conditions} defines the nine
 conditions; H3's answers form a Requirements block, and H3$^{-}$ shows questions only and
-skips the post-loop self-check (it rewrote none of 300 pilot and 3 of 900 held-out H3 units,
-all failing). An unparseable reply now gets corrective feedback rather than ending
+skips the post-loop self-check. An unparseable reply now gets corrective feedback rather than ending
 the episode, and a finish on the unchanged stub is refused; units end at the 12-turn or
 16{,}384-token cap.
 
-The Qwen pilot (run ID \texttt{r3}) and held-out run (\texttt{r4}; run IDs name artifacts:
-R2b = v1, r3 = v2 pilot, r4 = held-out, r5 = 14B swap) served Qwen3-8B-AWQ
+The Qwen pilot (\texttt{r3}) and held-out run (\texttt{r4}; R2b = v1, r3 = v2 pilot, r4 =
+held-out, r5 = 14B swap) served Qwen3-8B-AWQ
 \citep{yang2025qwen3,lin2024awq} on one A100 with vLLM 0.34.0 \citep{kwon2023vllm} at
-temperature 0.7, top-$p$ 0.95 and JSON-text tool calls (3.65 and 4.78 GPU-hours at \$0 paid
-API). The model swap (\texttt{r5}) repeated the pilot with Qwen3-14B-AWQ (2.09 GPU-hours).
-The Gemini 3.8 Flash replication (2{,}700 units on course GCP credits) ran on Vertex AI with
-native tool calls, using R2b levels, wishes and detector.
+temperature 0.7, top-$p$ 0.95 and JSON-text tool calls. The model swap (\texttt{r5}) repeated
+the pilot with Qwen3-14B-AWQ; the Gemini runs used Vertex AI with native tool calls.
 
 \subsection{Silence detector and question policy}
 \label{sec:detector-policy}
 
-The detector is the frozen \texttt{Qwen/Qwen3-Embedding-0.6B} encoder
+The detector never writes code; it guesses from the wish alone which requirement kinds were
+left out, so the agent's two or three questions go where they most likely matter. It is the frozen
+\texttt{Qwen/Qwen3-Embedding-0.6B} encoder
 \citep{zhang2025qwen3embedding} (1024-d) with a five-label linear head trained with binary
 cross-entropy and an L2 penalty (full-batch AdamW, 600 steps, learning rate 0.01
 \citep{loshchilov2019adamw}) and Platt calibration (a two-parameter logistic rescaling of probabilities)
@@ -256,8 +265,7 @@ against 58.3\% ($+25.0$ [$0.0$, $+52.8$]); on 34 MBPP+ tasks it does not help (5
 BigCodeBench failures: in 6 of 40 failing pilot units (16 of 54 tasks where B1 beats H0) and
 20 of 106 held-out units (40 of 154 tasks), a failing test's source or message contains an L0
 literal absent from H0's prompt and solution and present in a passing B1 solution; these 2
-and 7 tasks carry $+2.5$ of the $+19.1$ and $+3.9$ of the $+9.1$ source gaps, and on those 7
-tasks H3 passed 42.9\% (B1 85.7\%, H0 0\%), not proof of cause. \texttt{AssertionError} accounts for 966 failures (76.1\%); only 18 units end without a
+and 7 tasks carry $+2.5$ of the $+19.1$ and $+3.9$ of the $+9.1$ source gaps. \texttt{AssertionError} accounts for 966 failures (76.1\%); only 18 units end without a
 solution.
 
 \input{tables_conditions}
@@ -266,7 +274,7 @@ solution.
 \label{sec:heldout}
 
 The held-out run (\texttt{r4}) followed the preregistered protocol: 300 tasks, five
-conditions, 4{,}500 units; 4.78 GPU-hours, 43.8M tokens, \$0 paid API.
+conditions, 4{,}500 units; 4.78 GPU-hours, 43.8M tokens.
 \textbf{P1 is confirmed}: B1 passes 63.6\% and H0 57.6\%, $+6.0$ points [$+1.7$, $+10.6$],
 Holm $p=0.032$---about half the pilot gap. \textbf{P2, P3 and P4 are not confirmed, and none
 is reversed} (Table~\ref{tab:contrasts}); exploratory H3$-$H2 is $-0.9$ [$-5.3$, $+3.3$].
@@ -282,8 +290,7 @@ against 31.9\% (B1 51.4\%).
 \textbf{A larger generator.} The exploratory model swap (\texttt{r5}) repeated the pilot with
 Qwen3-14B (100 tasks; B1/H0/H2/H3/H3$^{-}$; 1{,}500 units; 2.09 GPU-hours). The gap is
 unchanged: B1$-$H0 is $+12.3$ [$+4.3$, $+20.3$] against $+12.0$ with 8B. No clarification
-contrast excludes zero (Table~\ref{tab:contrasts}). The H2 movement is suggestive only;
-together these results support a reproducible gap and no confirmed clarification gain.
+contrast excludes zero (Table~\ref{tab:contrasts}). The H2 movement is suggestive only.
 
 \begin{figure}[!ht]
 \centering
@@ -356,8 +363,7 @@ ask (32 BigCodeBench) the gap is $+21.2$ [$+10.1$, $+33.3$].
 \textbf{Answers carry missing information only sometimes.} H3's stakeholder refuses 16.7\% of
 questions (about half correctly, because the field is empty); H2's refuses 60.5\%. Of
 substantive H3 answers 41.3\% are informative---12.8\% for constraints, 56.5\% for examples,
-44.3\% for signature, 60.0\% for error behaviour---against 17.7\% for H2. Some answers add values not in L0: 47 H3 answers on 14 tasks (41 to examples) and 8 H2
-answers contain an unsupported literal.
+44.3\% for signature, 60.0\% for error behaviour---against 17.7\% for H2. Some answers add values not in L0 (47 H3 on 14 tasks; 8 H2).
 
 \textbf{Agents rarely carry answer content into code.} Of 215 H3 answer literals absent from
 the H0 prompt, H3's final solution contains 30 (14.0\%), against 18 (8.4\%) in H3$^{-}$ and
@@ -385,20 +391,19 @@ To test whether capacity is the bottleneck, we extend the study on the 500 R2b t
 (v1 parser and smoothing; Qwen3 linear reproduces v1's 0.654 varying-label macro-F1): prior and
 TF-IDF, linear and MLP heads on Qwen3-Embedding-0.6B and EmbeddingGemma-2 (Apache-2.0, 768-d),
 and linear and LoRA (low-rank adapter) E5-base-v2 heads (rank 8, alpha 16, two epochs, all
-linear layers). EmbeddingGemma-2 linear reaches 0.659, Qwen3
-0.654 and TF-IDF 0.648. One hidden layer raises examples AUROC from 0.628 to 0.804 on Qwen3
-(macro-F1 0.654$\to$0.638) and 0.710 to 0.844 on EmbeddingGemma-2 (0.659$\to$0.658): the MLP
-buys ranking of the nine negative examples at a small F1 cost. LoRA lifts E5-base-v2 from 0.649
-to 0.678 and error-behaviour F1 from 0.046 to 0.133, but its examples AUROC collapses to 0.222
-because all 500 probabilities exceed 0.71 and the nine negatives rank near the top. LoRA adds
-1,339,392 adapter and 2,307 head parameters (1,341,699 trainable) over five outer and four
-inner calibration folds: 25 fits, run locally, not on an A100. At 0.5 it flags
-7 of 85 error-behaviour requirements against 2 for frozen E5, with 13 false positives against 0;
-constraints and examples TP/FP/FN counts are unchanged, so all of the net macro-F1 gain is error
-behaviour. The exploratory paired task bootstrap for the macro-F1 difference is [$-0.009$,
-$+0.066$]; pooling and head training also differ, so adapters are not isolated.
-Error-behaviour F1 stays below 0.15 throughout: capacity does not fix the weak label, and
-the v2 detector remains a linear head over a source-dominated signal.
+linear layers). EmbeddingGemma-2 linear reaches 0.659, Qwen3 0.654 and TF-IDF 0.648; MLP heads
+raise examples AUROC (0.628$\to$0.804 on Qwen3; 0.710$\to$0.844 on Gemma) but lower macro-F1
+(0.654$\to$0.638; 0.659$\to$0.658). E5+LoRA reaches 0.678 with error F1 0.133 (7/85 detected, 13 false positives),
+against 0.649 (0.046) for E5 linear, but pooling and head training also differ. A controlled A100 rerun (the original E5 LoRA fits ran locally)
+with identical CLS pooling and head training (25 fits per arm; 1,339,392 adapter and 2,307 head
+parameters) gives 0.668 without adapters and 0.669 with them---a difference of $+0.001$,
+paired 3-label macro-F1 bootstrap [$-0.039$, $+0.044$]---and error F1 0.125 vs 0.118. The
+apparent adapter gain is training, not adaptation. On the v2 split, a rank-8 LoRA
+Qwen3-Embedding-0.6B detector (5,046,272 adapter parameters, 30 nested fits) reaches macro-F1
+0.787 (0.644 varying) against 0.819 (0.699) for the deployed frozen-linear head; the paired
+3-label difference is $-0.054$ [$-0.093$, $-0.019$], and error F1 falls from 0.154 to 0.000
+(0/71 detected vs 6/71). Error-behaviour F1 stays below 0.15 throughout: capacity does not fix
+the weak label, and the v2 detector remains a linear head over a source-dominated signal.
 
 \input{tables_arch}
 
@@ -407,8 +412,8 @@ the v2 detector remains a linear head over a source-dominated signal.
 
 The pilot and held-out studies show that asking does not recover the gap, but not whether the
 detector's ranking is wrong. We test replacements for H3's hand-set utility times presence on
-the same 100 pilot tasks with Gemini 3.7 Flash, a cheaper sibling of 3.8 Flash; the 1{,}500
-additional units were run on 3.7 because 3.8 Flash was slow and intermittently throttled. Its
+the same 100 pilot tasks with Gemini 3.7 Flash; the 1{,}500 additional units were run on 3.7
+because 3.8 Flash was slow and intermittently throttled. Its
 fixed baselines are H0 76.3\%, H2 83.7\%, H3 80.0\% and B1 77.3\%.
 
 \textbf{Single-category outcomes.} For each askable category $c$ we run SC$_c$, which asks
@@ -424,14 +429,15 @@ generator would miss it; a category the stub pins down is cheap to leave implici
 it can waste a question.
 
 \textbf{Value predictors.} For each task-category pair we cross-fit a predictor of observed
-gain over the 100 tasks (five folds, seed \texttt{20261121}) from the detector's calibrated
-probability, utility, category indicators, interactions and a 12-component wish embedding
-PCA. We compare a ridge regressor, a logistic model of positive gain and a pairwise
-ranker; the logistic model has the best out-of-fold pairwise accuracy and supplies
-$P_{\text{learned}}$.
-Table~\ref{tab:value} reports pairwise accuracy on non-tied gains and top-1 choice value on
-held-out single-category outcomes: presence-ranked 75.0\%, fixed H3's first question 79.3\%,
-learned models 79.7--80.7\%.
+gain over the 100 tasks (five folds, seed \texttt{20261121}) from detector probability,
+utility, category indicators and a 12-component wish-embedding PCA; logistic regression of
+positive gain has the best pairwise accuracy and supplies $P_{\text{learned}}$, beating ridge
+and a pairwise ranker. Table~\ref{tab:value} reports pairwise accuracy on non-tied gains and
+top-1 choice value on held-out single-category outcomes: presence-ranked 75.0\%, fixed H3's
+first question 79.3\%, learned models 79.7--80.7\%. A rank-8 LoRA Qwen3-Embedding-0.6B
+regressor on (wish + stub + question; 400 pairs, same folds, three epochs) reaches 0.613
+pairwise (73/119), 80.7\% top-1 and 78.6\% mean selected, against 0.647 (77/119), 80.7\% and
+78.3\% for the 12-d PCA logistic: more capacity does not improve value ranking.
 
 \textbf{Learned policy.} $P_{\text{learned}}$ asks the top-$k_t$ categories by predicted value, where
 $k_t \in \{2,3\}$ is H3's question count; harness, budget, answer block and repair are
@@ -452,27 +458,24 @@ $P_{\text{learned}}$ $-$ H2 $-2.3$ [$-6.7$, $+1.7$]).
 
 \textbf{Power and scope.} The held-out run has 300 tasks, one seed and three samples, covering task-level
 uncertainty only; it bounds clarification gains at about 3 points, and P4 allows up to 6.8
-points. H1, H4, B2 and B3 ran only on the 100-task pilot, whose
-HumanEval+ (12) and error-behaviour (10) subsets are exploratory.
+points. H1, H4, B2 and B3 ran only on the 100-task pilot.
 
-\textbf{Models, sessions and Gemini.} Each run used one A100 session, vLLM 0.34.0, a
-16{,}384-token context and JSON text calls; other tools, contexts or models may differ. The Gemini 3.8 replication ran on R2b levels,
-wishes and detector; it is descriptive, not v2, and not held out. The value/policy study uses
-Gemini 3.7 Flash on 100 pilot tasks; its value model is cross-fitted, and there is no random-
-or fixed-category control.
+\textbf{Models, sessions and Gemini.} The Gemini 3.8 replication ran on R2b levels,
+wishes and detector; it is descriptive and not held out. The value/policy study uses
+Gemini 3.7 Flash on 100 pilot tasks with a cross-fitted value model.
 
 \textbf{Benchmarks and the source confound.} All tasks are single-file functions; repository-scale agents are not covered. Category and source are
 confounded: constraints are almost entirely a BigCodeBench label, MBPP+ shows no gap in the
-pilot, and BigCodeBench's visible tests leave its examples field partly visible. The
-architecture study is on the 500 R2b train tasks; LoRA hyperparameters are fixed.
+pilot. The
+architecture study is on the 500 R2b train tasks. LoRA hyperparameters are fixed (two epochs;
+three for value), untuned; the v2 LoRA comparison uses the deployed 600-step linear baseline,
+so it tests this recipe, not adaptation in general.
 
-\textbf{Stakeholder fidelity.} The stakeholder paraphrases L0 and sometimes invents content; our lexical
-check (47 of 771 H3, 8 of 888 H2 unsupported literals) cannot see invented rules.
+\textbf{Stakeholder fidelity.} The stakeholder paraphrases L0 and sometimes invents content; our lexical check cannot see invented rules.
 
 \textbf{Turn budget and the v1 comparison.} Refused finishes and feedback consume turns, and loop
 conditions hit the 12-turn cap more often in v2 than v1 (H0: 47 vs 17), so contrasts mix
-recovery with budget use. The v1 comparison is not an ablation; H5 was not implemented and
-200 evolution tasks are unused.
+recovery with budget use. The v1 comparison is not an ablation.
 
 \section{Conclusion and future work}
 \label{sec:conclusion}
@@ -486,53 +489,51 @@ agent seldom carries answer literals into code. The detector's ranking is mostly
 stopping rules. A Gemini 3.8 replication on the R2b protocol finds no
 statistically conclusive specification gap ($-3.0$) or advantage of targeted over generic
 questions; only the cost of withholding answers and repair is clear ($+6.7$), and protocol
-differences limit direct cross-generator comparisons. The effectiveness of clarification
-appears to vary across generators, and accurately identifying missing requirements does not
-guarantee that asking about them will improve code correctness; learning the downstream value
-of clarification remains an important open problem.
+differences limit direct cross-generator comparisons.
 
-\textbf{Modeling beyond a linear head.} On the detector, E5-base-v2 rises from 0.649 to 0.678
-with LoRA; MLP heads raise examples AUROC but lower macro-F1, and capacity does not remove the
-source confound. Replacing hand-set utilities with a value predictor trained on observed
-single-category gains (pairwise accuracy 0.65 against 0.55 for presence$\times$utility) yields
-a learned policy that passes 81.3\% on Gemini 3.7 Flash, against 80.0\% for fixed H3 and
-76.3\% for the plain loop; the difference is inconclusive and generic questions still do
-better (83.7\%). Detecting missing requirements and predicting the value of asking are
-different learning problems.
+\textbf{Modeling beyond a linear head.} On the detector, E5's 0.678 LoRA row does not survive
+a matched rerun (0.668 without adapters, 0.669 with them; bootstrap [$-0.039$, $+0.044$]), and
+rank-8 LoRA on the v2 detector is worse than the frozen linear head (0.787 vs 0.819); MLP heads
+raise examples AUROC but lower macro-F1. More capacity does not remove the source confound. A
+neural value regressor on (wish + stub + question) also fails to beat the 12-d PCA logistic
+(0.613 vs 0.647 pairwise), though it matches top-1 choice (80.7\%). A value predictor still yields a learned policy at 81.3\% against 80.0\% for fixed H3
+(inconclusive; generic questions 83.7\%). Detecting missing requirements and predicting the
+value of asking are different learning problems.
 
 \textbf{A research agenda.} A full study should add a random- or fixed-category control in H3's format, isolate
 targeting from timing and format, run the L2$_c$ conditions, enlarge the error-behaviour sample, and constrain the stakeholder
 to quote the specification. For
-learning, we would collect more error-behaviour positives, adapt the best encoder, train
-value predictors on more outcomes and generators, and test a contextual bandit for question
-selection.
+learning, we would collect more error-behaviour positives, tune adaptation beyond a fixed
+LoRA recipe, train value predictors on more outcomes and generators, and test a contextual
+bandit.
 
-\textbf{A learned edit selector and critic for H5.} H5 remains a plan, but we would not
-replay RRSI's edit recipe: a critic $c_\theta(e,h)$ would score a candidate harness edit $e$
-from its component, diff, probe results, regression count and token cost, trained on
-edit--outcome pairs from the 200 evolution tasks; a contextual bandit would choose which
-component to edit with GUARD-style regression checks \citep{zhang2026guard} as hard
-constraints. As a feasibility probe, a variant-level ridge critic (condition descriptors plus
-Qwen wish embeddings) fitted to the nine pilot conditions recovers the held-out ordering of
-variant means (Spearman 0.99), but its per-task choices realize 78.0\% against 80.7\% for
-always-H3: H5 needs task-level edit outcomes, not condition main effects.
+\textbf{A learned edit selector and critic for H5.} H5 remains a plan: a critic $c_\theta(e,h)$ would score a candidate harness edit $e$
+from its diff, probes and regression count, trained on edit--outcome pairs from the 200
+evolution tasks, with GUARD-style regression checks \citep{zhang2026guard} as hard constraints.
+As a feasibility probe, a ridge critic on condition descriptors and wish embeddings fitted to
+the nine pilot conditions recovers the held-out ordering of variant means (Spearman 0.99), but
+its per-task choices realize 78.0\% against 80.7\% for always-H3: H5 needs task-level edit
+outcomes, not condition main effects.
 
-\paragraph{Artifacts.} Runs: \path{results/runs/} (\path{r3-pilot/}, \path{r4-heldout/},
-\path{r5-qwen14b/}, \path{r3-vertex-3p8flash/}, \path{r4-sc-37flash/},
-\path{r4-p1-37flash/}); analyses: \path{results/analysis-r3/},
-\path{results/analysis-bigcodebench/} and \path{results/analysis/}
-(\path{arch-study/}, \path{value-study/}, \path{critic-h5/}).
+\paragraph{Artifacts.} Runs under \path{results/runs/}, analyses under \path{results/analysis*/}
+(\path{arch-study/}, \path{value-study/}, \path{critic-h5/}, \path{e5-matched/}, \path{v2-lora-value/}); \path{paper/final/PROVENANCE.md} maps each number to its file.
 
 \clearpage
 \section*{Team contributions}
 
-All three authors contributed equally to this project. \textbf{Yanhao Bai} built the
-level-construction pipeline, the detector and the corrected protocol, and ran the local
-evaluation tooling. \textbf{Kaitlyn Bassford} implemented the harness and the conditions, and
-led the pilot analysis and the evaluation writing. \textbf{Wen Tao Koh} built the data
-validation and artifact pipeline, prepared the Colab runbooks and managed the artifact map.
-All three authors jointly developed and ran the new MLP, E5 LoRA, value-prediction,
-learned-policy and H5 critic studies, operated the A100 Colab runtimes, and wrote the report.
+All three authors contributed equally to the project and to this report. \textbf{Yanhao Bai}
+co-designed the study and led the level-construction pipeline, detector, corrected protocol
+and repository maintenance; Yanhao led the final-report integration and the A100 robustness
+runs (matched E5 rerun, v2 detector LoRA, neural value model) and opened the final report and
+notebook pull requests. \textbf{Kaitlyn Bassford} co-designed the study and led the harness,
+conditions, pilot/held-out evaluation and repository quality passes; Kaitlyn's commits,
+issues (\#53--\#64) and pull requests (\#86, \#89, \#92) added the final-study notebooks,
+verified the report against the artifacts and applied the writing passes. \textbf{Wen Tao
+Koh} co-designed the study and led data validation, the artifact/provenance pipeline, the
+Colab runbooks and the A100 pilot operations, and maintained the artifact map. All three
+authors jointly developed the MLP, LoRA, value-prediction, learned-policy and H5 critic
+studies, checked every reported number against the committed artifacts, operated the A100
+Colab runtimes, and wrote and revised the report.
 
 {\small
 \bibliographystyle{unsrt}
